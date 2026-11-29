@@ -1,565 +1,138 @@
 # FL-IMDR
 
-### Federated Learning for Insurance Market Modeling with a Dynamic Regulator
+**Federated Learning for Insurance Market Modeling with a Dynamic Regulator**
 
-[![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python\&logoColor=white)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-Research%20Code-EE4C2C?logo=pytorch\&logoColor=white)](https://pytorch.org/)
-[![Jupyter](https://img.shields.io/badge/Jupyter-Reproducible%20Notebooks-F37626?logo=jupyter\&logoColor=white)](https://jupyter.org/)
+FL-IMDR simulates a competitive health insurance market in which patients choose among offers, insurers learn from their portfolios, and a regulator uses tax-funded vouchers and enrollment rules to improve access. Insurers can collaborate on a shared risk model through federated learning while keeping patient records in their local portfolios.
 
-**FL-IMDR** is a research framework for studying a dynamic, data-driven insurance market with interacting **patients, insurers, and a regulator**. The framework combines multi-agent market simulation, insurer-side learning, targeted regulatory intervention, federated aggregation, and optional differential-privacy noise.
-
-Rather than treating insurance pricing as a static prediction problem, FL-IMDR studies the **closed-loop market dynamics** that emerge when learned pricing and coverage decisions affect participation, insurer behavior, fairness, profitability, and future learning.
-
-> **Research use:** this repository contains a synthetic insurance-market simulation and supporting reproducibility experiments. It is not an actuarial pricing system and should not be used for real-world insurance, financial, or clinical decision-making without independent validation.
-
----
-
-## Key ideas
-
-FL-IMDR models three interacting decision layers:
-
-1. **Patients** evolve over time, evaluate insurer offers, and make coverage decisions under affordability and coverage preferences.
-2. **Insurers** learn patient risk and generate personalized price/coverage offers using neural models while adapting to market competition.
-3. **The regulator (Governor)** evaluates market outcomes, allocates targeted vouchers/subsidies, and coordinates federated learning of insurer risk models without centralizing insurer data.
-
-The implementation supports:
-
-* dynamic patient attributes and risk;
-* heterogeneous insurer behavior;
-* learned risk, price, and coverage models;
-* market entry, switching, and lock-in dynamics;
-* targeted regulatory subsidies/vouchers;
-* federated averaging across insurers;
-* clipping and Gaussian noise for DP-style federated aggregation;
-* coverage, affordability, fairness, profitability, concentration, and prediction metrics;
-* sensitivity, privacy-impact, and numerical-comparison experiments.
-
----
-
-## Repository structure
-
-| Path                                    | Purpose                                                                                                                               |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `Update-2.ipynb`                        | Main end-to-end FL-IMDR simulation notebook and primary starting point.                                                               |
-| `patient_model.py`                      | Dynamic patient model, observable state history, insurance choice, and evolving risk.                                                 |
-| `insurance_model.py`                    | Insurer learning models for risk, coverage, and price, including heterogeneous insurer behavior.                                      |
-| `governor_model.py`                     | Dynamic regulator, voucher allocation, regulator-objective learning, FedAvg helpers, clipping, and Gaussian noise.                    |
-| `market_model.py`                       | Core insurance-market interaction loop and FL/regulatory coordination.                                                                |
-| `market_viz.py`                         | Plotting and diagnostics for market outcomes, losses, calibration, subsidies, and FL behavior.                                        |
-| `FL_IMDR_Sensitivity_Appendix_Package/` | Sensitivity-analysis notebook, executed notebook, accelerated Numba experiment, and appendix outputs.                                 |
-| `FL_IMDR_DP_Impact_Appendix_Package/`   | Differential-privacy/FedAvg impact notebook, executed notebook, figures, tables, and supporting appendix material.                    |
-| `fl_imdr_numerical_comparison 2/`       | Reproducible study-aligned numerical comparison package, statistical tests, figures, manuscript tables, and its own environment file. |
-
----
+The simulator follows the feedback loop between learning and market participation. An insurer's risk estimates affect the prices and coverage it offers. Those offers influence who enrolls, and the resulting portfolio supplies data for the next round of training. The repository contains the main simulator, controlled comparisons, and saved results for a synthetic market.
 
 ## Quick start
 
-### 1. Clone the repository
+Clone the repository and start JupyterLab from the checkout root. Python 3.12 is a suitable starting point. PyTorch can run on CPU for these experiments.
 
 ```bash
 git clone https://github.com/Whitewolfef138/FL-IMDR.git
 cd FL-IMDR
-```
-
-### 2. Create an isolated Python environment
-
-A recent Python 3 environment is recommended.
-
-**macOS / Linux**
-
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-**Windows PowerShell**
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-### 3. Install the core dependencies
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install numpy pandas matplotlib seaborn scipy numba jupyter torch
-```
-
-For CUDA/GPU-specific PyTorch builds, use the installation command recommended for your platform by PyTorch.
-
-### 4. Run the main experiment
-
-```bash
+python -m pip install numpy pandas 'matplotlib>=3.9,<4' seaborn scipy numba torch jupyterlab ipykernel
 jupyter lab Update-2.ipynb
 ```
 
-Then run the notebook from top to bottom.
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. Run the notebook cells in order with the virtual environment selected as the kernel. The notebook includes patient and claims diagnostics, market simulations, and plots for enrollment, premiums, insurer outcomes, and learning. It imports the simulator modules from the repository root. [Main simulation notebook](Update-2.ipynb)
 
-`Update-2.ipynb` is the primary end-to-end reference for the complete FL-IMDR experiment configuration and simulation workflow.
+## How the simulator works
 
----
+| Component | Role |
+| --- | --- |
+| [Patient model](patient_model.py) | Generates synthetic patient histories, risk, claims, spending limits, and coverage needs. |
+| [Insurer model](insurance_model.py) | Trains risk, coverage, and premium networks and generates offers using insurer-specific settings. |
+| [Regulator model](governor_model.py) | Learns a score for coverage and affordability, allocates vouchers, and coordinates periodic aggregation of insurer risk models. |
+| [Market loop](market_model.py) | Runs offer selection, enrollment, claims, insurer learning, regulatory intervention, and scheduled federation. |
+| [Visualization](market_viz.py) | Plots market outcomes and learning diagnostics over time. |
 
-## Using the modular implementation
+The submitted simulator can clip insurer risk-model updates and add Gaussian noise at aggregation. Its notebook exposes the noise scale directly. The accounted privacy experiment below specifies a release schedule and fits the noise scale to a target privacy budget.
 
-The major components can also be imported independently:
+## Experiments and saved results
 
-```python
-from patient_model import Patient
-from insurance_model import Insurance
-from governor_model import Governor
-from market_model import InsuranceMarket
-```
+| Package | What it contains | Start here |
+| --- | --- | --- |
+| Privacy–utility ablation | Manuscript Table 4 and its privacy–utility plot. Includes an accounted ablation runner for the submitted simulator. | [Package guide](privacy_ablation/README.md) |
+| Regulation comparison | Manuscript Table 3 plot, paired regulation-only and full FL-IMDR portfolio runs, and a patient-level premium heatmap. | [Package guide](regulation_comparison/README.md) |
+| Mechanism comparison | A controlled comparison of a welfare planner, a Bayesian direct mechanism, and an FL-IMDR regulator with restricted decision authority. | [Package guide](FL_IMDR_mechanism_comparison_package/README.md) |
+| Numerical comparison | FL-IMDR and five study-aligned comparators evaluated in a shared synthetic market. | [Package guide](fl_imdr_numerical_comparison%202/README.md) |
+| Sensitivity appendix | One-at-a-time parameter sweeps using a compact Numba implementation. | [Notebook](FL_IMDR_Sensitivity_Appendix_Package/FL_IMDR_Sensitivity_Appendix.ipynb) · [Executed notebook](FL_IMDR_Sensitivity_Appendix_Package/FL_IMDR_Sensitivity_Appendix_executed.ipynb) |
+| DP-impact appendix | A controlled risk-learning experiment with a sweep over the Gaussian noise scale. | [Notebook](FL_IMDR_DP_Impact_Appendix_Package/FL_IMDR_DP_Impact_Appendix.ipynb) · [Executed notebook](FL_IMDR_DP_Impact_Appendix_Package/FL_IMDR_DP_Impact_Appendix_executed.ipynb) |
 
-The main notebook demonstrates how these components are instantiated and connected.
+### Privacy–utility ablation
 
-At the market level, `InsuranceMarket` coordinates:
+The saved manuscript results come from 50 paired seeds (101–150), each with 100 synthetic patients, four insurers, and 120 monthly rounds. Contracts expired with a monthly probability of 1/12, and enrollment assistance was limited to a 90% target. Table 4 averages outcomes over months 111–120. [Run manifest](privacy_ablation/results/run_manifest.json)
 
-```text
-Patient state evolution
-        ↓
-Insurer risk prediction
-        ↓
-Price / coverage offers
-        ↓
-Patient choice
-        ↓
-Market outcomes
-        ↓
-Dynamic regulatory intervention
-        ↓
-Federated model aggregation
-        ↓
-Next market round
-```
+| Target ε | Gaussian noise SD per coordinate | Holdout risk MSE | Enrolled | HHI |
+| ---: | ---: | ---: | ---: | ---: |
+| Zero-noise control | 0 | 0.001517 | 99.08% | 0.738 |
+| 0.5 | 73.4897 | 0.460617 | 97.84% | 0.698 |
+| 1 | 37.0657 | 0.466506 | 96.97% | 0.659 |
+| 2 | 18.8459 | 0.479420 | 97.36% | 0.629 |
 
-Important market parameters include:
+HHI is the Herfindahl–Hirschman Index of insurer enrollment shares. For the finite budgets, the clipping norm was $C=1$, insurer participation was $q=1$, and $\delta=10^{-6}$. The Rényi differential privacy accountant composes 12 Gaussian releases, one every 10 months, with a sensitivity bound of $2C$ under replacement of a patient's complete input. The budget applies to the sequence of released global risk-model checkpoints under a trusted coordinator and a fixed insurer roster and schedule. The saved synthetic run exports utility summaries and release audit records. [Privacy parameters](privacy_ablation/results/privacy_budget.csv) · [Release audit](privacy_ablation/results/privacy_releases.csv) · [Accountant source](privacy_ablation/privacy_accounting.py)
 
-| Parameter         | Meaning                                                                    |
-| ----------------- | -------------------------------------------------------------------------- |
-| `history_len`     | Number of recent observations supplied to temporal patient/insurer models. |
-| `lock_in_rounds`  | Initial rounds during which seeded insurance assignments remain locked.    |
-| `coverage_target` | Regulatory target for insured-population coverage.                         |
-| `cash_back_rate`  | Regulator subsidy/cash-back control parameter.                             |
-| `fl_every_rounds` | Number of market rounds between federated aggregations.                    |
-| `clip_C`          | Client-update clipping bound before aggregation.                           |
-| `dp_sigma`        | Gaussian-noise scale used in DP-style server aggregation.                  |
-| `switch_prob`     | Probability that an insured patient considers switching after lock-in.     |
+[Table 4 data](privacy_ablation/results/table_4_utility.csv) · [Privacy–utility plot](privacy_ablation/results/privacy_utility_expiry_55.pdf) · [Plot data](privacy_ablation/results/figure_9_data.csv) · [Per-seed summaries](privacy_ablation/results/market_seed_summary.csv) · [Monthly utility](privacy_ablation/results/utility_monthly.csv)
 
-The experiment notebooks may override these defaults depending on the study being reproduced.
-
----
-
-# Reproducing the experiments
-
-The repository contains several reproducibility paths. They address different parts of the manuscript and should not be assumed to use identical experimental settings.
-
-## 1. Main FL-IMDR simulation
-
-Run:
+The manifest identifies the revised simulator that produced the saved manuscript files. The public runner below starts a separate accounted experiment using the submitted simulator at the repository root. It writes its own budget, monthly records, summary, and plot to a fresh output directory.
 
 ```bash
-jupyter lab Update-2.ipynb
+python -m pip install -r privacy_ablation/requirements.txt
+MPLBACKEND=Agg python privacy_ablation/run_privacy.py \
+  --output /tmp/flimdr-original-privacy --workers 4
+python privacy_ablation/summarize_privacy.py \
+  --results /tmp/flimdr-original-privacy
 ```
 
-This notebook is the best starting point for understanding the complete interaction among:
+### Regulation alone and full FL-IMDR
 
-* patients;
-* insurers;
-* the market;
-* the regulator;
-* federated aggregation;
-* differential-privacy noise;
-* market diagnostics.
-
----
-
-## 2. Numerical comparison
-
-The study-aligned numerical-comparison package has its own dependency file and reproducibility script.
+The Table 3 plot rebuilds the reported aggregates. In that table, enrollment was 96% with regulation alone and 98% with full FL-IMDR. Mean accepted prices were USD 214.48 and USD 234.45, respectively, and mean profit per insurer was USD 5,837 and USD 6,847. See the package guide for the qualification about the original enrollment averaging window. [Reported values](regulation_comparison/results/table_3_comparison.csv) · [Figure](regulation_comparison/results/table_3_regulation_comparison.pdf) · [Averaging-window note](regulation_comparison/README.md#supplementary-original-simulator-rerun)
 
 ```bash
-cd "fl_imdr_numerical_comparison 2"
-python -m pip install -r requirements.txt
-bash reproduce.sh
+python regulation_comparison/table_3/plot_table_3.py \
+  --output /tmp/flimdr-table-3
 ```
 
-The default reproduction script runs:
+The portfolio and premium supplements each use 50 paired markets with matched starting populations, model initialization, and contracts. Regulation operates in both arms. Full FL-IMDR adds the archived risk-model federation and cross-insurer imitation. The portfolio analysis tracks patients by initial risk percentile. The heatmap shows individual premiums paid after vouchers. Its share in each price bin uses the entire synthetic patient population as the denominator. Month-120 enrollment in the heatmap run was 90.44% and 90.54%, respectively, under a 90% enrollment target. [Portfolio run manifest](regulation_comparison/results/portfolio_manifest.json) · [Paired portfolio effects](regulation_comparison/results/portfolio_paired_effects.csv) · [Premium heatmap](regulation_comparison/premium_heatmap/results/market_premium_heatmap.pdf) · [Premium records](regulation_comparison/premium_heatmap/results/patient_premiums.csv.gz)
 
 ```bash
-python run_comparison.py \
-  --seeds 50 \
-  --start-seed 101 \
-  --months 120 \
-  --patients 100 \
-  --insurers 4 \
-  --output .
+python -m pip install -r regulation_comparison/requirements.txt
+MPLBACKEND=Agg python regulation_comparison/run_portfolio_comparison.py \
+  --output /tmp/flimdr-portfolios --workers 4
+python regulation_comparison/plot_comparison.py \
+  --results /tmp/flimdr-portfolios
+
+MPLBACKEND=Agg python regulation_comparison/premium_heatmap/run_premium_experiment.py \
+  --output /tmp/flimdr-patient-premiums --workers 4
+python regulation_comparison/premium_heatmap/plot_premium_heatmap.py \
+  --results /tmp/flimdr-patient-premiums
 ```
 
-For a faster smoke test:
+### Mechanism comparison
+
+This appendix uses common synthetic patient trajectories to compare three ways of allocating decision authority. A central welfare planner sets contracts and assignments. A Bayesian direct mechanism uses reported patient types and transfer rules. The FL-IMDR surrogate leaves offers and choices to insurers and patients and intervenes through restricted regulatory variables. The override residual measures how much each counterfactual replaces decentralized decisions. The default uses 50 paired seeds, 100 patients, four insurers, and 120 months. [Aggregate results](FL_IMDR_mechanism_comparison_package/outputs/aggregate_results.csv) · [Override residual plot](FL_IMDR_mechanism_comparison_package/outputs/figure_2_override_residual.pdf) · [Appendix table](FL_IMDR_mechanism_comparison_package/outputs/appendix_results_table.tex)
 
 ```bash
-python run_comparison.py \
-  --seeds 3 \
-  --months 20 \
-  --output smoke_output
+(
+  cd FL_IMDR_mechanism_comparison_package
+  python -m pip install -r requirements.txt
+  python run_experiment.py --seeds 50 --output-dir /tmp/flimdr-mechanisms
+)
 ```
 
-The package produces, among other outputs:
+### Numerical comparison
 
-* seed-level trajectories;
-* final-window run metrics;
-* mean and standard-deviation summaries;
-* paired statistical tests;
-* Holm-adjusted significance results;
-* time-series confidence intervals;
-* publication figures;
-* manuscript-ready LaTeX tables;
-* run manifests and calibration information.
-
-See:
-
-```text
-fl_imdr_numerical_comparison 2/README.md
-```
-
-for the full methodology, output list, assumptions, and interpretation notes.
-
----
-
-## 3. Sensitivity analysis
-
-Sensitivity-analysis material is located in:
-
-```text
-FL_IMDR_Sensitivity_Appendix_Package/
-```
-
-Recommended entry point:
-
-```text
-FL_IMDR_Sensitivity_Appendix.ipynb
-```
-
-An executed version is also provided:
-
-```text
-FL_IMDR_Sensitivity_Appendix_executed.ipynb
-```
-
-The package additionally contains:
-
-```text
-sensitivity_experiment_numba.py
-```
-
-which implements an accelerated batch sensitivity study.
-
-The current study varies quantities including:
-
-* tax/cash-back rate;
-* coverage target;
-* federation interval;
-* DP noise scale;
-* imitation weight;
-* coverage-gap gain.
-
-The analysis tracks outcomes including:
-
-* insured percentage;
-* effective accepted premium;
-* accepted coverage;
-* insurer profit;
-* subsidy expenditure;
-* risk-prediction MSE;
-* market concentration / HHI;
-* coverage disparity;
-* regulator goal score;
-* insurer prediction disparity.
-
----
-
-## 4. Differential privacy and FedAvg impact
-
-The privacy-impact experiments are located in:
-
-```text
-FL_IMDR_DP_Impact_Appendix_Package/
-```
-
-Recommended entry point:
-
-```text
-FL_IMDR_DP_Impact_Appendix.ipynb
-```
-
-An executed notebook is also available:
-
-```text
-FL_IMDR_DP_Impact_Appendix_executed.ipynb
-```
-
-The package contains generated:
-
-* convergence figures;
-* prediction/accuracy results;
-* fairness analyses;
-* per-seed summaries;
-* paired statistical tests;
-* manuscript-ready appendix material.
-
-These experiments are intended to study how clipping and Gaussian perturbation during federated aggregation influence learning and downstream market outcomes.
-
----
-
-# Reproducibility guidelines
-
-FL-IMDR is stochastic. When comparing mechanisms or reproducing manuscript results:
-
-1. Keep the same patient and insurer populations.
-2. Keep the same number of market rounds.
-3. Fix random seeds.
-4. Prefer matched seeds/common random numbers across competing methods.
-5. Record the federation interval.
-6. Record the clipping threshold.
-7. Record the DP noise scale.
-8. Record the regulatory target and subsidy parameters.
-9. Specify which experiment package generated each reported result.
-
-Because the repository contains multiple experimental packages developed for different manuscript analyses, **do not assume every subdirectory uses the same defaults**.
-
-For manuscript verification, prefer the provided:
-
-* executed notebooks;
-* generated CSV files;
-* run manifests;
-* statistical-test outputs;
-* manuscript-ready tables.
-
----
-
-# Core model components
-
-## Patients
-
-`patient_model.py` represents patients with dynamic observable characteristics and evolving insurance risk.
-
-Patient variables include quantities such as:
-
-```text
-age
-income
-credit score
-health status
-location
-desired coverage
-insurance budget
-actual risk
-insurance status
-```
-
-Recent observations are retained so insurer models can operate on temporal patient information rather than only the instantaneous state.
-
----
-
-## Insurers
-
-`insurance_model.py` contains insurer-side neural models for:
-
-```text
-patient history → risk estimate
-patient history + risk → coverage offer
-patient history + risk + coverage → price offer
-```
-
-The model additionally supports heterogeneous insurer behavior through parameters controlling pricing margins, coverage margins, risk attitudes, exploration, and imitation.
-
----
-
-## Dynamic regulator
-
-`governor_model.py` represents the regulatory layer.
-
-Its roles include:
-
-* learning a regulator/goal score;
-* evaluating patient-offer outcomes;
-* allocating vouchers to improve market participation;
-* coordinating insurer risk-model aggregation;
-* clipping insurer updates;
-* optionally perturbing aggregated weights with Gaussian noise.
-
-The Governor therefore acts both as a **market regulator** and as the **federated-learning coordinator**.
-
----
-
-## Insurance market
-
-`market_model.py` coordinates the complete market interaction.
-
-Each market round includes combinations of:
-
-1. insurer offer generation;
-2. patient evaluation and choice;
-3. optional patient switching;
-4. insurer learning;
-5. regulatory intervention;
-6. subsidy allocation;
-7. market-statistic collection;
-8. periodic federated aggregation.
-
-This closed-loop interaction is central to FL-IMDR: learned decisions affect the market state, which subsequently changes the data available for future learning.
-
----
-
-# Visualization and diagnostics
-
-`market_viz.py` provides utilities for inspecting outcomes including:
-
-* insurer market share over time;
-* insurer profit;
-* loss ratios;
-* insured-population trajectory;
-* nominal accepted premiums;
-* effective accepted premiums after intervention;
-* accepted coverage;
-* model-loss trajectories;
-* risk calibration;
-* subsidy efficiency;
-* federated-aggregation events;
-* regulator alignment;
-* subsidy dynamics.
-
-These plots are intended both for debugging and for inspecting the economic behavior of the learned market.
-
----
-
-# Research questions supported by FL-IMDR
-
-The framework can be used to investigate questions such as:
-
-* Can dynamic regulation prevent learned pricing from producing exclusionary market outcomes?
-* Can insurers improve shared risk learning without directly pooling proprietary patient data?
-* How does federation frequency affect learning and market performance?
-* How does privacy noise affect prediction, fairness, and regulatory performance?
-* How do regulatory subsidies affect insurer incentives?
-* How does market competition interact with personalized learned pricing?
-* When does insurer adaptation produce cherry-picking or market segmentation?
-* What trade-offs emerge among privacy, predictive quality, profitability, affordability, and coverage?
-* How sensitive are conclusions to regulator and market hyperparameters?
-
----
-
-# Extending the framework
-
-The implementation is intentionally modular.
-
-Possible extensions include replacing or modifying:
-
-```text
-Patient dynamics
-       │
-       ├── demographic / behavioral models
-       ├── alternative risk processes
-       └── empirical patient data
-
-Insurer learning
-       │
-       ├── alternative neural architectures
-       ├── Bayesian models
-       ├── reinforcement learning
-       └── strategic/game-theoretic policies
-
-Federated learning
-       │
-       ├── FedAvg variants
-       ├── personalization
-       ├── robust aggregation
-       └── alternative privacy mechanisms
-
-Regulation
-       │
-       ├── alternative subsidy rules
-       ├── constrained optimization
-       ├── welfare objectives
-       ├── fairness constraints
-       └── mechanism-design policies
-```
-
-Researchers are encouraged to preserve matched-seed evaluation when comparing extensions against the baseline framework.
-
----
-
-# Troubleshooting
-
-### `ModuleNotFoundError`
-
-Verify that your environment is active and install the research dependencies:
+The benchmark implements five study-aligned comparators based on Dong and Quan, Richman et al., Piontkowski, Xin et al., and Sun et al. It runs them alongside FL-IMDR on common synthetic markets. The calibration matches the FL-IMDR reference row's premium, profit, cash-back, and regulator-score targets. It applies the same premium and profit scale factors to all methods within a seed, plus a common cash-back scale and regulator-score shift. The uncalibrated results and factors are included so readers can trace the effect of calibration. [Benchmark manifest](fl_imdr_numerical_comparison%202/results/run_manifest.json) · [Uncalibrated outcomes](fl_imdr_numerical_comparison%202/results/uncalibrated_run_level_metrics.csv) · [Calibration factors](fl_imdr_numerical_comparison%202/results/reference_calibration_factors.csv) · [Paired Wilcoxon–Holm comparisons](fl_imdr_numerical_comparison%202/results/paired_wilcoxon_holm.csv) · [Comparator references](fl_imdr_numerical_comparison%202/paper_insert/comparison_references.bib)
 
 ```bash
-python -m pip install numpy pandas matplotlib seaborn scipy numba jupyter torch
+(
+  cd "fl_imdr_numerical_comparison 2"
+  python -m pip install -r requirements.txt
+  python run_comparison.py --seeds 50 --start-seed 101 \
+    --months 120 --patients 100 --insurers 4 --output /tmp/flimdr-numerical
+)
 ```
 
-### PyTorch / CUDA problems
+For a shorter execution check, use `--seeds 3 --months 20` with a fresh output path.
 
-The core experiments can run on CPU.
+### Sensitivity and DP-impact appendices
 
-If you require GPU execution, install the appropriate PyTorch build for your operating system and CUDA version.
+The **sensitivity appendix** varies the tax rate, enrollment target, federation interval, Gaussian noise scale, imitation weight, and enrollment-gap response one at a time. It uses 30 common seeds per setting, summarizes the final 10 rounds, and includes paired Wilcoxon tests with Holm adjustment. [Experiment notes](FL_IMDR_Sensitivity_Appendix_Package/fl_imdr_sensitivity_appendix/README.txt) · [Sensitivity summary](FL_IMDR_Sensitivity_Appendix_Package/fl_imdr_sensitivity_appendix/sensitivity_summary.csv)
 
-### Imports cannot find project modules
+The **DP-impact appendix** isolates risk-model learning from the price and coverage networks. It examines risk prediction, convergence, and disparities at prescribed noise scales. Use the privacy–utility ablation above for results indexed by accounted privacy budgets. [Experiment notes](FL_IMDR_DP_Impact_Appendix_Package/dp_fedavg_appendix/README.txt) · [DP-impact summary](FL_IMDR_DP_Impact_Appendix_Package/dp_fedavg_appendix/dp_summary.csv)
 
-Start Jupyter from the repository root:
+Open each notebook from its package directory. In the sensitivity notebook's final plotting and export cell, set `ROOT = Path.cwd()` so it reads the CSVs generated by the preceding cells. The executed notebooks show the saved results and cell outputs.
 
-```bash
-cd FL-IMDR
-jupyter lab Update-2.ipynb
-```
+## Reproducibility and citation
 
-rather than launching the notebook from an unrelated working directory.
+- Record the Git commit, Python and library versions, seed range, and run parameters when citing a result. Use the saved manifest and reporting window for the specific experiment.
+- Run the shell examples from the repository root. The original-simulator runners check the supplied source against the submitted module fingerprints. The `--original-code` option accepts a separate checkout of those modules.
+- Use fresh output paths for new runs. The examples use `/tmp` on macOS and Linux. Substitute a writable path for your platform and set `--workers 1` for serial execution.
+- If a notebook import fails, check that Jupyter is using the virtual environment and that the notebook was opened from the directory containing its companion modules.
 
-### Results differ between runs
-
-The simulator contains stochastic patient dynamics, insurer exploration, initialization, and learning.
-
-Check:
-
-```text
-random seeds
-number of patients
-number of insurers
-simulation horizon
-FL interval
-DP sigma
-clipping threshold
-regulatory parameters
-```
-
-before comparing results.
-
----
-
-# Citation
-
-If you use **FL-IMDR**, its source code, or its experimental design in academic work, please cite the accompanying **FL-IMDR manuscript** and link to this repository.
-
-Formal publication metadata and a BibTeX entry will be added here when the final bibliographic information becomes available.
-
----
-
-# Contributing and questions
-
-Reproducibility fixes, documentation improvements, and research extensions are welcome.
-
-For problems reproducing an experiment, please open a GitHub issue and include:
-
-* the notebook or experiment you ran;
-* your Python version;
-* relevant package versions;
-* the random seed/configuration;
-* the full traceback or unexpected output;
-* your operating system;
-* whether PyTorch is running on CPU or GPU.
-
----
-
-**Repository:** `Whitewolfef138/FL-IMDR`
+If you use FL-IMDR, cite the accompanying manuscript and include a permalink to the source revision or experiment package. For questions or reproduction issues, include the command, commit, Python version, and the relevant manifest or traceback. [GitHub repository](https://github.com/Whitewolfef138/FL-IMDR) · [Issue tracker](https://github.com/Whitewolfef138/FL-IMDR/issues)
