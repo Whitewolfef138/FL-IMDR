@@ -1,6 +1,16 @@
+
+
 # FL-IMDR
 
 **Federated Learning for Insurance Market Modeling with a Dynamic Regulator**
+
+[![Scientific Code](https://img.shields.io/badge/Scientific%20Code-254263?style=flat-square)](#experiments-and-saved-results)
+[![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)](#quick-start)
+[![PyTorch](https://img.shields.io/badge/PyTorch-B63A22?style=flat-square&logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![JupyterLab](https://img.shields.io/badge/JupyterLab-A9440A?style=flat-square&logo=jupyter&logoColor=white)](Update-2.ipynb)
+
+[Quick start](#quick-start) · [Simulator](#how-the-simulator-works) · [Experiments and results](#experiments-and-saved-results) · [Citation](#reproducibility-and-citation)
+
 
 FL-IMDR simulates a competitive health insurance market in which patients choose among offers, insurers learn from their portfolios, and a regulator uses tax-funded vouchers and enrollment rules to improve access. Insurers can collaborate on a shared risk model through federated learning while keeping patient records in their local portfolios.
 
@@ -70,6 +80,8 @@ python privacy_ablation/summarize_privacy.py \
 ```
 
 ### Regulation alone and full FL-IMDR
+
+[![Table 3 comparison of enrollment and accepted premiums for regulation alone and full FL-IMDR](regulation_comparison/results/table_3_regulation_comparison.png)](regulation_comparison/results/table_3_regulation_comparison.pdf)
 
 The Table 3 plot rebuilds the reported aggregates. In that table, enrollment was 96% with regulation alone and 98% with full FL-IMDR. Mean accepted prices were USD 214.48 and USD 234.45, respectively, and mean profit per insurer was USD 5,837 and USD 6,847. See the package guide for the qualification about the original enrollment averaging window. [Reported values](regulation_comparison/results/table_3_comparison.csv) · [Figure](regulation_comparison/results/table_3_regulation_comparison.pdf) · [Averaging-window note](regulation_comparison/README.md#supplementary-original-simulator-rerun)
 
