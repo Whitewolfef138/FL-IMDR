@@ -1,0 +1,100 @@
+{
+  "status": "complete",
+  "source_commit": "644182fdb5384368458c8bbeb9897c971f9e6bfa",
+  "original_source_sha256": {
+    "governor_model.py": "2495873a98593c4ae5b73cef17f745bfd2f727977ada656fc5dd0d726b54a8f1",
+    "insurance_model.py": "ac70cac6fc6434653f84e2179c4e9d5e2531be99d4b8fbf130cf8b1f00011143",
+    "market_model.py": "971f358ca0e9a53bb89094cf009bd6693b1896076f9227cdbfe23d2b199edfd6",
+    "patient_model.py": "24b719cc13c4e07a0bf99a4e92ebb928bfadc8c5f3394bd5e394dd4d8f5bbe00"
+  },
+  "runner_sha256": {
+    "run_comparison.py": "3b0ac16e1484d40c1f3b4e4a1f24118cdb4a1a5ade4a6c4522f9c9aeb2d5fb03",
+    "run_portfolio_comparison.py": "a15af22b00d4f6d34499681e6b8395daa647440c2e157f31b77dde07bc9118bc"
+  },
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150
+  ],
+  "patients_per_market": 100,
+  "months": 120,
+  "profiles": [
+    "averse",
+    "neutral",
+    "seeking",
+    "neutral"
+  ],
+  "comparison_settings": {
+    "initial_assign_pct": 0.1,
+    "lock_in_rounds": 5,
+    "coverage_target": 0.9,
+    "coverage_gap_beta": 3.0,
+    "cash_back_rate": 0.1,
+    "min_cash_back": 150000.0,
+    "enforce_target": true,
+    "clip_C": 1.0
+  },
+  "federation_settings": {
+    "regulation_only": {
+      "fl_every_rounds": 121,
+      "dp_sigma": 0.0
+    },
+    "full_fl_imdr": {
+      "fl_every_rounds": 10,
+      "dp_sigma": 0.05
+    }
+  },
+  "focal_insurer": 1,
+  "high_risk_quantile_of_initial_market": 0.75,
+  "insurer_lr": 0.0001,
+  "governor_lr": 0.001,
+  "numpy_version": "2.2.6",
+  "torch_version": "2.13.0"
+}
