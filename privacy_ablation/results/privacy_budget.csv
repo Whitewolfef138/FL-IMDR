@@ -1,0 +1,5 @@
+arm,target_epsilon,epsilon_bound,privacy_status,delta,clip_norm,sensitivity_bound,sampling_rate,release_interval_months,release_count,noise_std,noise_multiplier
+C,,,no_finite_bound,,1.0,2.0,1.0,10,12,0.0,0.0
+D,2.0,2.0,accounted,1e-06,1.0,2.0,1.0,10,12,18.845869841986698,9.422934920993349
+E,1.0,1.0,accounted,1e-06,1.0,2.0,1.0,10,12,37.0657491472938,18.5328745736469
+F,0.5,0.5,accounted,1e-06,1.0,2.0,1.0,10,12,73.48965536195557,36.744827680977785
